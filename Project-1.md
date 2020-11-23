@@ -97,9 +97,21 @@ You should have to wait 5-10 minutes for this to finish.
 ```
 
 ### Step 3: Run AMRFinderPlus on the assemblies
-
+****_Switch to dsub_****
 ```
 mkdir ~/project1/step3
 cd ~/project1/step3
-...
+    mkdir amrfinder
+
+    for asm in asm/*
+    do
+        base=`basename $asm .asm.fa`
+        amrfinder -O Acinetobacter_baumannii -n $asm --plus --threads 8 > amrfinder/$base.amrfinder
+    done
+```
+
+### Step 4: AMR genotype to Phenotype prediction
+
+This step is not trivial for many taxa. For some drugs especially, _Acinetobacter baumannii_ is particularly difficult. For Acinetobacter we have codified what we do know in a small script, but even then, the presence of chromosomal carbapenemases and efflux pumps complicates interpretation.
+
 ```
