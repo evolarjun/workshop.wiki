@@ -27,16 +27,21 @@ We've used [SKESA](https://github.com/ncbi/skesa) to assemble the isolates becau
 
 We're going to set you up to do an assembly in parallel using [dsub](https://github.com/DataBiosphere/dsub). In the interests of saving some compute we'll set up for computation of just two assemblies, but the same setup was used to do all 106 assemblies from the paper.
 
+#### Create a working directory
 ```
 cd ~/project1
 mkdir step2
 cd step2
 ```
 
-
+#### Link in the sample accession file from the previous step
+```
     # Link in the sample accession file (from the previous step)
     ln -s ../step1/singapore_samples_srafull.txt
+```
 
+#### Create the submit_list.tsv file which is used to tell `dsub` what parameters to parallelize
+```
     # Small script to create the submit_list.tsv file for dsub
     cat <<END > create_submit_list.sh
 cut -f 3 singapore_samples_srafull.txt \
@@ -44,31 +49,57 @@ cut -f 3 singapore_samples_srafull.txt \
         chomp;
         print join("\t",
                 "\$_",
-                "gs://pathogen-workshop-aprasad/acinetobacter/asm/\$_.asm.fa"), "\n"
+                "gs://asm-ngs-$USER/project1/step2/asm/\$_.asm.fa"), "\n"
         '
 END
     bash create_submit_list.sh > submit_list.tsv
-    
-    # Just run two assemblies
-    head -3 submit_list.tsv > submit_list_two.tsv 
  
-    # 
-    cat > assemble <<END
+    # For the workshop we want to just run two assemblies
+    head -3 submit_list.tsv > submit_list_two.tsv 
+```
+
+#### Create the dsub command to perform the assembly
+```
+    # The assembly command. I like to create a script for easier editing and record-keeping
+        cat > assemble <<'END'
 dsub \\
   --provider google-cls-v2 \\
   --project ncbi-pd-amr \\
   --regions us-central1 \\
-  --logging gs://asm-ngs-$USER/project1/ \\
+  --logging gs://asm-ngs-$USER/project1/logs \\
   --image staphb/skesa \\
   --tasks submit_list_two.tsv \\
-  --command   'skesa --sra_run \${ERR} --contigs_out \${ASM} --cores 6 ' \\
+  --command   'skesa --sra_run ${ERR} --contigs_out ${ASM} --cores 6 ' \\
   --min-ram 24 \\
   --min-cores 6 \\
   --wait
 END
-    # 
+```
+
+#### Run the assembly command
+```
+    # Run the assemblies in parallel on new VMs using dsub
+    # You should see new VMs created and running in the VM instances list
     time bash -x assemble 2>&1 > assemble.out
+```
+You should have to wait 5-10 minutes for this to finish.
+
+#### Copy the assemblies you just made from the bucket to your VM disk
+```
+    # copy the assemblies from the bucket onto your local disk.
     mkdir asm
-    gsutil -m cp gs://pathogen-workshop-aprasad/acinetobacter/asm/* asm/
-    mkdir amrfinder
+    gsutil -m cp gs://asm-ngs-$USER/acinetobacter/asm/* asm/
+```
+
+#### You should now be able to see the FASTA assemblies you just created. 
+```
+    ls -l asm/*
+```
+
+### Step 3: Run AMRFinderPlus on the assemblies
+
+```
+mkdir ~/project1/step3
+cd ~/project1/step3
+...
 ```
