@@ -2,7 +2,7 @@
 
 ### Step 1: Get the data
 
-We've done this task for you because it is complex, time consuming, and illustrates a problem with the way data is included from many papers today. Little thought is given to how the data can be accessed even when it is "publicly available".  To get the dataset to do further analysis, here's a little text file describing what we did: [[file.txt]]
+We've done this task for you because it is complex, time consuming, and illustrates a problem with the way data is included from many papers today. Little thought is given to how the data can be accessed even when it is "publicly available".  To get the dataset to do further analysis, here's a little text file with some shell commands describing what we did: [[get_ids.txt]]
 
 The goal is to get the data for the _Acinetobacter baumanii_ isolates the Antibiograms for Singaporean patient isolates ([Supplementary Figure 6](https://static-content.springer.com/esm/art%3A10.1038%2Fs41591-020-0894-4/MediaObjects/41591_2020_894_MOESM8_ESM.xlsx)). Unfortunately only internal identifiers are used in the spreadsheet so we have to find a way to identify the SRA runs associated with those internal identifiers.
 
