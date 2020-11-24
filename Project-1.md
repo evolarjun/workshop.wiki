@@ -89,9 +89,9 @@ END
 ```bash
     # Run the assemblies in parallel on new VMs using dsub
     # You should see new VMs created and running in the VM instances list
-    time bash -x assemble 2>&1 > assemble.out
+    time bash -x assemble 2>&1 | tee assemble.out
 ```
-You should have to wait 5-10 minutes for this to finish. 
+You should have to wait 5-10 minutes for this to finish.  You might want to open a new SSH window and run the status check command (see the output of dsub)
 
 #### Copy the assemblies you just made from the bucket to your VM disk
 ```bash
@@ -105,11 +105,22 @@ You should have to wait 5-10 minutes for this to finish.
     ls -l asm/*
 ```
 
+#### In the interests of time we have pre-computed the rest of the assemblies. 
+
+```bash
+    # copy pre-computed assemblies
+    gsutil -m cp gs://asm-ngs/project1/step2/asm/* asm
+```
+
 ### Step 3: Run AMRFinderPlus on the assemblies
 ****_Switch to dsub_****
 ```bash
 mkdir ~/project1/step3
 cd ~/project1/step3
+    # link in assembly directory
+    ln -s ../asm .
+
+    # for output
     mkdir amrfinder
 
     for asm in asm/*
