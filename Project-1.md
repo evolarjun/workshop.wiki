@@ -1,23 +1,17 @@
 ## Analysis of data from [Cartography of opportunistic pathogens and antibiotic resistance genes in a tertiary hospital environment](https://www.nature.com/articles/s41591-020-0894-4/email/correspondent/c1/)
 
-### Step 0: Set up a work directory
+### Step 0: Log into your VM
 
 You will need to log into your newly created VM by clicking the 'SSH' link.
-
-```bash
-cd
-mkdir project1
-cd project1
-```
 
 ### Step 1: Get the data
 
 We've done this task for you because it is complex, time consuming, and illustrates a problem with the way data is included from many papers today. Little thought is given to how the data can be accessed even when it is "publicly available".  To get the dataset to do further analysis, here's what we did [[Project 1: Get IDs]]. You will just copy the processed list of accessions into a work directory
 
 ```bash
-cd ~/project1
-mkdir step1
-cd step1
+# create work directories
+mkdir -p ~/project1/step1
+cd ~/project1/step1
     gsutil cp gs://pathogen-workshop/project1/step1/singapore_samples_srafull.txt .
 ```
 
