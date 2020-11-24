@@ -6,7 +6,7 @@ You will need to log into your newly created VM by clicking the 'SSH' link.
 
 ### Step 1: Get the data
 
-We've done this task for you because it is complex, time consuming, and illustrates a problem with the way data is included from many papers today. Little thought is given to how the data can be accessed even when it is "publicly available".  To get the dataset to do further analysis, here's what we did [[Project 1: Get IDs]]. You will just copy the processed list of accessions into a work directory
+We've done this task for you because it is complex, time consuming, and illustrates a problem with the way data is included from many papers today. Little thought is given to how the data can be accessed even when it is "publicly available".  To get the dataset to do further analysis, we've created a separate page listing what we did [[Project 1: Get IDs]]. For this workshop you will just copy the processed list of accessions into a work directory
 
 ```bash
 # create work directories
