@@ -4,7 +4,7 @@
 
 You will need to log into your newly created VM by clicking the 'SSH' link.
 
-```
+```bash
 cd
 mkdir project1
 cd project1
@@ -14,7 +14,7 @@ cd project1
 
 We've done this task for you because it is complex, time consuming, and illustrates a problem with the way data is included from many papers today. Little thought is given to how the data can be accessed even when it is "publicly available".  To get the dataset to do further analysis, here's what we did [[Project 1: Get IDs]]. You will just copy the processed list of accessions into a work directory
 
-```
+```bash
 cd ~/project1
 mkdir step1
 cd step1
@@ -28,20 +28,21 @@ We've used [SKESA](https://github.com/ncbi/skesa) to assemble the isolates becau
 We're going to set you up to do an assembly in parallel using [dsub](https://github.com/DataBiosphere/dsub). In the interests of saving some compute we'll set up for computation of just two assemblies, but the same setup was used to do all 106 assemblies from the paper.
 
 #### Create a working directory
-```
+
+```bash
 cd ~/project1
 mkdir step2
 cd step2
 ```
 
 #### Link in the sample accession file from the previous step
-```
+```bash
     # Link in the sample accession file (from the previous step)
     ln -s ../step1/singapore_samples_srafull.txt
 ```
 
 #### Create the submit_list.tsv file which is used to tell `dsub` what parameters to parallelize
-```
+```bash
     # Small script to create the submit_list.tsv file for dsub
     cat <<END > create_submit_list.sh
 cut -f 3 singapore_samples_srafull.txt \
@@ -59,7 +60,7 @@ END
 ```
 
 #### Create the dsub command to perform the assembly
-```
+```bash
     # The assembly command. I like to create a script for easier editing and record-keeping
         cat > assemble <<'END'
 dsub \\
@@ -77,7 +78,7 @@ END
 ```
 
 #### Run the assembly command
-```
+```bash
     # Run the assemblies in parallel on new VMs using dsub
     # You should see new VMs created and running in the VM instances list
     time bash -x assemble 2>&1 > assemble.out
@@ -85,20 +86,20 @@ END
 You should have to wait 5-10 minutes for this to finish.
 
 #### Copy the assemblies you just made from the bucket to your VM disk
-```
+```bash
     # copy the assemblies from the bucket onto your local disk.
     mkdir asm
     gsutil -m cp gs://asm-ngs-$USER/acinetobacter/asm/* asm/
 ```
 
 #### You should now be able to see the FASTA assemblies you just created. 
-```
+```bash
     ls -l asm/*
 ```
 
 ### Step 3: Run AMRFinderPlus on the assemblies
 ****_Switch to dsub_****
-```
+```bash
 mkdir ~/project1/step3
 cd ~/project1/step3
     mkdir amrfinder
@@ -110,8 +111,83 @@ cd ~/project1/step3
     done
 ```
 
-### Step 4: AMR genotype to Phenotype prediction
+### Step 4: Get resistance phenotypes from paper
+
+We have written a short script to go from the "A. baumannii" tab of [Supplementary Table 6](https://static-content.springer.com/esm/art%3A10.1038%2Fs41591-020-0894-4/MediaObjects/41591_2020_894_MOESM8_ESM.xlsx) from the paper to an easy to work with "tidy" data format. We have already converted the Excel spreadsheet to tab-delimited format by copying and pasting it into a text file.
+
+```bash
+mkdir ~/project1/step4
+cd ~/project1/step4
+    
+    # get data
+    wget https://raw.githubusercontent.com/evolarjun/workshop/main/project1/spreadsheet-phenotypes.tab
+
+    # get conversion script
+    wget https://raw.githubusercontent.com/evolarjun/workshop/main/project1/spreadsheet2tidy.pl
+
+    # run conversion
+    perl spreadsheet2tidy.pl > spreadsheet-phenotypes.tidy.tab
+```
+
+### Step 5: AMR genotype to Phenotype prediction
 
 This step is not trivial for many taxa. For some drugs especially, _Acinetobacter baumannii_ is particularly difficult. For Acinetobacter we have codified what we do know in a small script, but even then, the presence of chromosomal carbapenemases and efflux pumps complicates interpretation.
 
+We wrote a short script to go from [AMRFinderPlus reports](https://github.com/ncbi/amr/wiki/Running-AMRFinderPlus#output-format) to predictions of resistance. Note that chromosomal efflux pumps and beta-lactamases play a big role in resistance in Acinetobacter, but it is not well understood which variants affect resistance. For that reason we are not predicting resistance based on efflux pumps, and the presence of beta-lactamases with known resistance profiles may not cause phenotypic resistance. 
+
+Note: This small prediction script was created just for this exercise and should not be relied upon to predict phenotypes in any other context, especially not a clinical one.
+
+#### Set up directory and get script
+```bash
+mkdir ~/project1/step5
+cd ~/project1/step5
+
+    # link in data from other steps
+    ln -s ../step4/spreadsheet-phenotypes.tidy.tab .
+    ln -s ../step3/amrfinder .
+    ln -s ../step1/singapore_samples_srafull.txt .
+
+    # get script to convert AMRFinderPlus results to phenotype predictions for comparison
+    wget https://raw.githubusercontent.com/evolarjun/workshop/main/project1/acinetobacter_amrfinder2phenotype.pl
+    wget https://raw.githubusercontent.com/evolarjun/workshop/main/project1/subclass2phenotype.tab
 ```
+
+#### Convert AMRFinderPlus output files to phenotypic predictions
+
+```bash
+    for file in amrfinder/*.amrfinder
+    do
+        base=`basename $file .amrfinder`
+        ./acinetobacter_amrfinder2phenotype.pl $base $file
+    done > predicted-phenotypes.tab
+```
+### Step 6: Identify discrepancies between predicted and measured phenotype
+
+#### Merge tables
+```bash
+mkdir ~/project1/step6
+cd ~/project1/step6
+    
+    # link in files from previous steps
+    ln -s ../step5/predicted_phenotypes.tab ../step4/spreadsheet-phenotypes.tidy.tab .
+    
+    # Merge tables using 'q' (https://github.com/harelba/q/)
+        cat > merge_query.sql <<END
+select trans.c1 samplename, trans.c3 accession, pheno.c2 drug, pheno.c3 phenotype,
+       pred.c3 predicted, pred.c4 reason
+  from spreadsheet-phenotypes.tidy.tab pheno
+  join singapore_samples_srafull.txt trans
+    on pheno.c1 = trans.c1
+  left join predicted-phenotypes.tab pred
+    on pred.c1 = trans.c3
+   and pred.c2 = pheno.c2
+END
+    q -t -T -O -q merge_query.sql | awk 'BEGIN {IFS=OFS="\t"} { sub(/^$/, "S", $5)} 1' > all_phenotypes_predictions.tab
+```
+
+#### Find disagreements
+```bash
+    # find disagreements
+    awk '$4 != $5 && !($4 == "I" && $5 == "R") { print }' all_phenotypes_predictions.tab > disagreements.tab
+```
+
