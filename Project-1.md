@@ -113,6 +113,53 @@ You should have to wait 5-10 minutes for this to finish.  You might want to open
 ```
 
 ### Step 3: Run AMRFinderPlus on the assemblies
+
+```bash
+mkdir ~/project1/step3
+cd ~/project1/step3
+```
+
+#### Create the submit_list.tsv file
+```bash
+        echo $'--input ASM\t--output AMR' > submit_list.tsv
+        for asm in `gsutil ls gs://asm-ngs/project1/step2/asm`
+        do
+            acc=`basename $asm .asm.fa`
+            echo $asm$'\t'"gs://asm-ngs-$USER/project1/step3/amrfinder/$acc.amrfinder"
+        done >> submit_list.tsv
+
+        # just run two in parallel
+        head -3 submit_list.tsv > submit_list_two.tsv
+```
+
+#### Create the dsub command
+```bash
+        cat > run_amrfinder <<END
+dsub \\
+  --provider google-cls-v2 \\
+  --project ncbi-pd-amr \\
+  --regions us-central1 \\
+  --logging gs://asm-ngs-$USER/project1/logs \\
+  --image staphb/ncbi-amrfinderplus \\
+  --tasks submit_list_two.tsv \\
+  --command   'amrfinder --plus -O Acinetobacter_baumannii -n \${ASM} -o \${AMR}' \\
+  --min-ram 3 \\
+  --min-cores 2 \\
+  --name amrfinder \\
+  --wait
+END
+```
+
+#### Run dsub
+```bash
+        time bash -x run_amrfinder 2>&1 | tee run_amrfinder.out
+```
+
+#### Copy amrfinder files from bucket to local disk
+```bash
+    gsutil -m cp -r gs://asm-ngs/project1/step3/amrfinder .
+```
+
 ****_Switch to dsub_****
 ```bash
 mkdir ~/project1/step3
@@ -169,6 +216,7 @@ cd ~/project1/step5
     # get script to convert AMRFinderPlus results to phenotype predictions for comparison
     wget https://raw.githubusercontent.com/evolarjun/workshop/main/project1/acinetobacter_amrfinder2phenotype.pl
     wget https://raw.githubusercontent.com/evolarjun/workshop/main/project1/subclass2phenotype.tab
+    chmod 755 acinetobacter_amrfinder2phenotype.pl
 ```
 
 #### Convert AMRFinderPlus output files to phenotypic predictions
@@ -188,7 +236,9 @@ mkdir ~/project1/step6
 cd ~/project1/step6
     
     # link in files from previous steps
-    ln -s ../step5/predicted_phenotypes.tab ../step4/spreadsheet-phenotypes.tidy.tab .
+    ln -s ../step5/predicted-phenotypes.tab . 
+    ln -s ../step4/spreadsheet-phenotypes.tidy.tab .
+    ln -s ../step1/singapore_samples_srafull.txt .
     
     # Merge tables using 'q' (https://github.com/harelba/q/)
         cat > merge_query.sql <<END
