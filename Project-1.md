@@ -12,6 +12,11 @@ Paste in the following command and follow the instructions.
 gcloud auth login
 ```
 
+#### Create a bucket for the workshop
+```bash
+gsutil mb gs://asm-ngs-$USER
+```
+
 ### Step 1: Get the data
 
 We've done this task for you because it is complex, time consuming, and illustrates a problem with the way data is included from many papers today. Little thought is given to how the data can be accessed even when it is "publicly available".  To get the dataset to do further analysis, we've created a separate page listing what we did [[Project 1: Get IDs]]. For this workshop you will just copy the processed list of accessions into a work directory
@@ -64,7 +69,7 @@ END
 #### Create the dsub command to perform the assembly
 ```bash
     # The assembly command. I like to create a script for easier editing and record-keeping
-        cat > assemble <<'END'
+        cat > assemble <<END
 dsub \\
   --provider google-cls-v2 \\
   --project ncbi-pd-amr \\
@@ -72,9 +77,10 @@ dsub \\
   --logging gs://asm-ngs-$USER/project1/logs \\
   --image staphb/skesa \\
   --tasks submit_list_two.tsv \\
-  --command   'skesa --sra_run ${ERR} --contigs_out ${ASM} --cores 6 ' \\
+  --command   'skesa --sra_run \${ERR} --contigs_out \${ASM} --cores 6 ' \\
   --min-ram 24 \\
   --min-cores 6 \\
+  --name skesa \\
   --wait
 END
 ```
@@ -85,7 +91,7 @@ END
     # You should see new VMs created and running in the VM instances list
     time bash -x assemble 2>&1 > assemble.out
 ```
-You should have to wait 5-10 minutes for this to finish.
+You should have to wait 5-10 minutes for this to finish. 
 
 #### Copy the assemblies you just made from the bucket to your VM disk
 ```bash
