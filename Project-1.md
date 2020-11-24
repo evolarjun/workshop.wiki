@@ -1,8 +1,16 @@
 ## Analysis of data from [Cartography of opportunistic pathogens and antibiotic resistance genes in a tertiary hospital environment](https://www.nature.com/articles/s41591-020-0894-4/email/correspondent/c1/)
 
-### Step 0: Log into your VM
+### Step 0: Log into your VM and authorize
 
 You will need to log into your newly created VM by clicking the 'SSH' link.
+
+To use google cloud utilities you will need to give permissions to the google cloud tools access to your account. The following command gives the VM full access. We're doing this for simplicity in this workshop; you may want to grant more limited permissions you grant for your own work. 
+
+Paste in the following command and follow the instructions. 
+
+```bash
+gcloud auth login
+```
 
 ### Step 1: Get the data
 
@@ -12,7 +20,7 @@ We've done this task for you because it is complex, time consuming, and illustra
 # create work directories
 mkdir -p ~/project1/step1
 cd ~/project1/step1
-    gsutil cp gs://pathogen-workshop/project1/step1/singapore_samples_srafull.txt .
+    wget https://raw.githubusercontent.com/evolarjun/workshop/main/project1/singapore_samples_srafull.txt
 ```
 
 ### Step 2: Assemble isolates using SKESA
