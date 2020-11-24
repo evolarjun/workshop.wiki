@@ -4,4 +4,4 @@ Figure 5 describes several organisms. The phylogenetic trees presented represent
 
 ## Step 2: Obtain the cluster s6 genomes from the hybrid assembly file.
 
-We've done this task for you because it is complex, time consuming, and illustrates a problem with the way data is included from many papers today. o get the dataset to do further analysis, we've created a separate page listing what we did: Project 2: Step 2 - Get S6 Genomes.
+We've done this task for you because it is complex, time consuming, and illustrates a problem with the way data is included from many papers today. o get the dataset to do further analysis, we've created a separate page listing what we did: [Project 2: Step 2: Get S6 Genomes](https://github.com/evolarjun/workshop/wiki/Project-2:-Step-2:-Get-S6-Genomes).
