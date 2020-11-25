@@ -65,6 +65,7 @@ END
     # For the workshop we want to just run two assemblies
     head -3 submit_list.tsv > submit_list_two.tsv 
 ```
+** ARJUN AS I SAID I WANT THE DSUB COMMAND TO USE FASTQ TO SHOW USERS HOW TO ASSEMBLE DATA NOT IN SRA
 
 #### Create the dsub command to perform the assembly
 ```bash
