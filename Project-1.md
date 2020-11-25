@@ -70,12 +70,20 @@ END
 ** ARJUN AS I SAID I WANT THE DSUB COMMAND TO USE FASTQ TO SHOW USERS HOW TO ASSEMBLE DATA NOT IN SRA
 
 #### Step 2c: Create the dsub command to perform the assembly
+We are going to use dsub to run skesa. Dsub is a command line utility that allows users a simple way to tie into cloud APIs to manage tasks. It can be run locally in order to prototype and quickly iterate. It uses Docker images for compute tasks. 
+
+Before you run the following, you will need to modify this line to point to your particular bucket. It may be easier to edit this in a text editor prior to pasting the command into your GCP terminal:
+
+```
+  --logging gs://asm-ngs-$USER/project1/logs \\
+```
+
 ```bash
     # The assembly command. I like to create a script for easier editing and record-keeping
         cat > assemble <<END
 dsub \\
   --provider google-cls-v2 \\
-  --project ncbi-pd-amr \\
+  --project asm-ngs-workshop\\
   --regions us-central1 \\
   --logging gs://asm-ngs-$USER/project1/logs \\
   --image staphb/skesa \\
@@ -87,7 +95,7 @@ dsub \\
   --wait
 END
 ```
-** why are we doing this complicated step?
+** why are we doing this complicated step of writing a script?
 
 #### Step 2d: Run the assembly command
 ```bash
