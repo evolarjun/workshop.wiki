@@ -21,6 +21,8 @@ gsutil mb gs://asm-ngs-$USER
 
 We've done this task for you because it is complex, time consuming, and illustrates a problem with the way data is included from many papers today. Little thought is given to how the data can be accessed even when it is "publicly available".  To get the dataset to do further analysis, we've created a separate page listing what we did [[Project 1: Get IDs]]. For this workshop you will just copy the processed list of accessions into a work directory
 
+### Step 1a
+
 ```bash
 # create work directories
 mkdir -p ~/project1/step1
@@ -34,7 +36,7 @@ We've used [SKESA](https://github.com/ncbi/skesa) to assemble the isolates becau
 
 We're going to set you up to do an assembly in parallel using [dsub](https://github.com/DataBiosphere/dsub). In the interests of saving some compute we'll set up for computation of just two assemblies, but the same setup was used to do all 106 assemblies from the paper.
 
-#### Create a working directory
+#### Step 2a: Create a working directory
 
 ```bash
 cd ~/project1
@@ -42,13 +44,13 @@ mkdir step2
 cd step2
 ```
 
-#### Link in the sample accession file from the previous step
+#### Step 2b: Link in the sample accession file from the previous step
 ```bash
     # Link in the sample accession file (from the previous step)
     ln -s ../step1/singapore_samples_srafull.txt
 ```
 
-#### Create the submit_list.tsv file which is used to tell `dsub` what parameters to parallelize
+#### Step 2c: Create the submit_list.tsv file which is used to tell `dsub` what parameters to parallelize
 ```bash
     # Small script to create the submit_list.tsv file for dsub
     cat <<END > create_submit_list.sh
@@ -67,7 +69,7 @@ END
 ```
 ** ARJUN AS I SAID I WANT THE DSUB COMMAND TO USE FASTQ TO SHOW USERS HOW TO ASSEMBLE DATA NOT IN SRA
 
-#### Create the dsub command to perform the assembly
+#### Step 2c: Create the dsub command to perform the assembly
 ```bash
     # The assembly command. I like to create a script for easier editing and record-keeping
         cat > assemble <<END
@@ -85,8 +87,9 @@ dsub \\
   --wait
 END
 ```
+** why are we doing this complicated step?
 
-#### Run the assembly command
+#### Step 2d: Run the assembly command
 ```bash
     # Run the assemblies in parallel on new VMs using dsub
     # You should see new VMs created and running in the VM instances list
@@ -94,19 +97,19 @@ END
 ```
 You should have to wait 5-10 minutes for this to finish.  You might want to open a new SSH window and run the status check command (see the output of dsub)
 
-#### Copy the assemblies you just made from the bucket to your VM disk
+#### Step 2e: Copy the assemblies you just made from the bucket to your VM disk
 ```bash
     # copy the assemblies from the bucket onto your local disk.
     mkdir asm
     gsutil -m cp gs://asm-ngs-$USER/acinetobacter/asm/* asm/
 ```
 
-#### You should now be able to see the FASTA assemblies you just created. 
+#### Step 2f: You should now be able to see the FASTA assemblies you just created. 
 ```bash
     ls -l asm/*
 ```
 
-#### In the interests of time we have pre-computed the rest of the assemblies. 
+#### Step 2g: In the interests of time we have pre-computed the rest of the assemblies. 
 
 ```bash
     # copy pre-computed assemblies
@@ -115,12 +118,14 @@ You should have to wait 5-10 minutes for this to finish.  You might want to open
 
 ### Step 3: Run AMRFinderPlus on the assemblies
 
+### Step 3a: Create directories
+
 ```bash
 mkdir ~/project1/step3
 cd ~/project1/step3
 ```
 
-#### Create the submit_list.tsv file
+#### Step 3b: Create the submit_list.tsv file
 ```bash
         echo $'--input ASM\t--output AMR' > submit_list.tsv
         for asm in `gsutil ls gs://asm-ngs/project1/step2/asm`
@@ -133,7 +138,7 @@ cd ~/project1/step3
         head -3 submit_list.tsv > submit_list_two.tsv
 ```
 
-#### Create the dsub command
+#### Step 3c: Create the dsub command
 ```bash
         cat > run_amrfinder <<END
 dsub \\
@@ -151,17 +156,17 @@ dsub \\
 END
 ```
 
-#### Run dsub
+#### Step 3d: Run dsub
 ```bash
         time bash -x run_amrfinder 2>&1 | tee run_amrfinder.out
 ```
 
-#### Copy amrfinder files from bucket to local disk
+#### Step 3e: Copy amrfinder files from bucket to local disk
 ```bash
     gsutil -m cp -r gs://asm-ngs/project1/step3/amrfinder .
 ```
 
-****_Switch to dsub_****
+**** Step 3f: _Switch to dsub_****
 ```bash
 mkdir ~/project1/step3
 cd ~/project1/step3
@@ -181,6 +186,8 @@ cd ~/project1/step3
 ### Step 4: Get resistance phenotypes from paper
 
 We have written a short script to go from the "A. baumannii" tab of [Supplementary Table 6](https://static-content.springer.com/esm/art%3A10.1038%2Fs41591-020-0894-4/MediaObjects/41591_2020_894_MOESM8_ESM.xlsx) from the paper to an easy to work with "tidy" data format. We have already converted the Excel spreadsheet to tab-delimited format by copying and pasting it into a text file.
+
+### Step 4a: Create dirs, and copy data and files and run conversion
 
 ```bash
 mkdir ~/project1/step4
@@ -204,7 +211,7 @@ We wrote a short script to go from [AMRFinderPlus reports](https://github.com/nc
 
 Note: This small prediction script was created just for this exercise and should not be relied upon to predict phenotypes in any other context, especially not a clinical one.
 
-#### Set up directory and get script
+#### Step 5a: Set up directory and get script
 ```bash
 mkdir ~/project1/step5
 cd ~/project1/step5
@@ -220,7 +227,7 @@ cd ~/project1/step5
     chmod 755 acinetobacter_amrfinder2phenotype.pl
 ```
 
-#### Convert AMRFinderPlus output files to phenotypic predictions
+#### Step 5b: Convert AMRFinderPlus output files to phenotypic predictions
 
 ```bash
     for file in amrfinder/*.amrfinder
@@ -231,7 +238,7 @@ cd ~/project1/step5
 ```
 ### Step 6: Identify discrepancies between predicted and measured phenotype
 
-#### Merge tables
+#### Step 6a: Merge tables
 ```bash
 mkdir ~/project1/step6
 cd ~/project1/step6
@@ -255,9 +262,10 @@ END
     q -t -T -O -q merge_query.sql | awk 'BEGIN {IFS=OFS="\t"} { sub(/^$/, "S", $5)} 1' > all_phenotypes_predictions.tab
 ```
 
-#### Find disagreements
+#### Step 6b: Find disagreements
 ```bash
     # find disagreements
     awk '$4 != $5 && !($4 == "I" && $5 == "R") { print }' all_phenotypes_predictions.tab > disagreements.tab
 ```
 
+### Discuss findings
