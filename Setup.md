@@ -31,3 +31,5 @@ Now you need to configure the sra-toolkit.
 vdb-config -i
 ```
 **NEED SCREEN SHOT HERE**
+
+** NEED THEM TO TEST A PREFETCH AND FASTERQ-DUMP OF SAY SRR000001
